@@ -69,6 +69,26 @@ password: demo12345
 
 **Docker:** `docker compose up --build` (Postgres + app, auto-seeded, port 8000).
 
+### One-command boot (and after a sandbox/VM recycle)
+
+```bash
+./scripts/bootstrap.sh --run        # or: make live
+```
+
+`scripts/bootstrap.sh` is idempotent: it creates `.venv`, installs the pinned
+requirements, falls back to a pip-installed static ffmpeg + `bin/ffprobe` when no
+system ffmpeg exists, writes a `.env` with freshly generated `SECRET_KEY` /
+`TOKEN_ENCRYPTION_KEY` if one is missing, seeds demo data and starts uvicorn on
+`0.0.0.0:8000`. For a hosted/embedded preview, pass the public host:
+
+```bash
+PREVIEW_HOST=https://your-preview-host ./scripts/bootstrap.sh --run
+```
+
+That also sets `PUBLIC_BASE_URL`, `ALLOWED_HOSTS`, `META_REDIRECT_URI`,
+`SESSION_COOKIE_SAMESITE=none` and `FRAME_ANCESTORS` (see below). `bin/ffprobe`
+is generated from the tracked `scripts/ffprobe_shim.py`.
+
 ### No ffmpeg binary? (containers / sandboxes without apt)
 
 `app/config.py` resolves the render tools in this order:
@@ -106,6 +126,7 @@ to be public HTTPS, not an ephemeral preview host.
 | Command | What it does |
 |---|---|
 | `make dev` | Run the dev server |
+| `make live` | Bootstrap everything (venv, deps, ffmpeg fallback, .env, seed) then serve |
 | `make test` | Full pytest suite (auth, uploads, render, publish, idempotency) |
 | `make seed` | Seed demo user + briefs |
 | `make lint` | ruff lint (if installed) |
