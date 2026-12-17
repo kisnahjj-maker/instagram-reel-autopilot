@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sign up · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>Create your account</h1>
+  <p class="muted">Email + password. Sessions are httpOnly and CSRF-protected.</p>
+  {% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+  <form method="post" action="/auth/signup" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Email
+      <input type="email" name="email" required autocomplete="email" placeholder="you@brand.com">
+    </label>
+    <label>Password <span class="muted tiny">(min 8 characters)</span>
+      <input type="password" name="password" required minlength="8" autocomplete="new-password">
+    </label>
+    <button class="btn btn-primary" type="submit">Sign up</button>
+  </form>
+  <p class="muted center">Already registered? <a href="/auth/login">Log in</a></p>
+</div>
+{% endblock %}

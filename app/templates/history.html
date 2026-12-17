@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}History · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Publish history</h1>
+  <a class="btn btn-ghost" href="/dashboard">← Dashboard</a>
+</div>
+
+{% if reels %}
+<table class="table">
+  <thead>
+    <tr><th>Reel</th><th>Status</th><th>Attempt</th><th>IG media id</th><th>Published</th></tr>
+  </thead>
+  <tbody>
+    {% for r in reels %}
+    {% set a = attempts.get(r.id) %}
+    <tr>
+      <td><a href="/reels/{{ r.id }}">Reel #{{ r.id }}</a>
+        <div class="tiny muted">{{ r.template }} · {{ r.duration_seconds }}s</div></td>
+      <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+      <td>
+        {% if a %}
+          <span class="badge badge-{{ a.status }}">{{ a.status }}</span>
+          <div class="tiny muted">{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        {% else %}<span class="muted tiny">—</span>{% endif %}
+      </td>
+      <td class="tiny"><code>{{ r.ig_media_id or '—' }}</code></td>
+      <td class="tiny muted">{{ r.published_at.strftime('%Y-%m-%d %H:%M') if r.published_at else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty card">Nothing here yet — your publish attempts will appear here with full logs.</div>
+{% endif %}
+{% endblock %}

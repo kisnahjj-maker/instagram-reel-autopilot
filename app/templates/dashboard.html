@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <a class="btn btn-primary" href="/briefs/new">+ New product brief</a>
+</div>
+
+<section class="switches card">
+  <div class="switch-row">
+    <div>
+      <strong>Global kill switch</strong>
+      <div class="muted tiny">Blocks ALL publishing instantly — test it before go-live.</div>
+    </div>
+    <form method="post" action="/settings/kill-switch" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn {{ 'btn-danger' if kill_switch else 'btn-ghost' }}"
+              name="value" value="{{ 'off' if kill_switch else 'on' }}">
+        {{ '⛔ ON — unblock' if kill_switch else '☐ OFF — enable' }}
+      </button>
+    </form>
+  </div>
+  <div class="switch-row">
+    <div>
+      <strong>Auto-publish mode <span class="badge badge-warn">default OFF</span></strong>
+      <div class="muted tiny">Even when ON, only briefs you explicitly pre-approved get published,
+        and only after a successful render. Manual approve always works.</div>
+    </div>
+    <form method="post" action="/settings/auto-publish" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn {{ 'btn-warn' if auto_publish else 'btn-ghost' }}"
+              name="value" value="{{ 'off' if auto_publish else 'on' }}">
+        {{ 'ON — turn off' if auto_publish else 'OFF — turn on' }}
+      </button>
+    </form>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stat card"><div class="stat-num">{{ stats.drafts }}</div><div class="muted">Drafts</div></div>
+  <div class="stat card"><div class="stat-num">{{ stats.published }}</div><div class="muted">Published</div></div>
+  <div class="stat card"><div class="stat-num">{{ stats.rendering }}</div><div class="muted">Rendering</div></div>
+</section>
+
+<section>
+  <h2>Product briefs</h2>
+  {% if briefs %}
+  <div class="grid">
+    {% for b in briefs %}
+    <div class="card brief-card">
+      <div class="row-between">
+        <h3>{{ b.title }}</h3>
+        <span class="badge">{{ b.template }}</span>
+      </div>
+      <p class="muted clamp">{{ b.description or 'No description' }}</p>
+      <div class="row-between">
+        <span class="price">{{ b.price or '—' }}</span>
+        <span class="tiny muted">{{ b.duration_seconds }}s {% if b.music %}· music{% endif %}
+          {% if b.pre_approved %}· <span class="badge badge-warn">pre-approved</span>{% endif %}</span>
+      </div>
+      <div class="card-actions">
+        <form method="post" action="/briefs/{{ b.id }}/render" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-primary btn-sm" {% if kill_switch %}title="Kill switch is ON — rendering still works, publishing is blocked"{% endif %}>▶ Render Reel</button>
+        </form>
+        <a class="btn btn-ghost btn-sm" href="/briefs/{{ b.id }}">Edit</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty card">No briefs yet — <a href="/briefs/new">create your first product brief</a>.</div>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Drafts & Reels</h2>
+  {% if reels %}
+  <table class="table">
+    <thead><tr><th>Reel</th><th>Status</th><th>Template</th><th>Created</th><th></th></tr></thead>
+    <tbody>
+      {% for r in reels %}
+      <tr>
+        <td><a href="/reels/{{ r.id }}">Reel #{{ r.id }}</a>
+          <div class="tiny muted clamp">{{ r.caption[:80] if r.caption else '…' }}</div></td>
+        <td>
+          <span class="badge badge-{{ r.status }}">
+            {% if r.status == 'rendering' %}⏳{% elif r.status == 'published' %}✅{% elif r.status == 'failed' %}❌{% elif r.status == 'publishing' %}📡{% else %}📝{% endif %}
+            {{ r.status }}
+          </span>
+        </td>
+        <td>{{ r.template }}</td>
+        <td class="tiny muted">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td><a class="btn btn-ghost btn-sm" href="/reels/{{ r.id }}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty card">No reels yet — render a brief to create your first draft.</div>
+  {% endif %}
+</section>
+{% endblock %}

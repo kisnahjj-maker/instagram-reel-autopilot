@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+bin/
+storage/*
+!storage/.gitkeep
+assets/music/*
+!assets/music/.gitkeep
+*.mp4
+.venv/
+venv/
+
+# local binaries (ffmpeg/ffprobe fallback) and downloaded archives
+bin/
+google_drive/
