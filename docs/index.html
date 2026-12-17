@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram Reel Autopilot — brief → Reel → approve → publish</title>
+<meta name="description" content="Self-hosted FastAPI dashboard that turns a product brief into a 1080x1920 Instagram Reel, writes the caption, and publishes only after you approve it.">
+<style>
+  :root{
+    --bg:#0c0b10; --panel:#15131c; --panel2:#1c1926; --line:#2a2637;
+    --ink:#f4f1f7; --muted:#a89fb9; --pink:#ff3b78; --orange:#ff8a3d;
+    --violet:#8b5cf6; --cyan:#5ad1ff; --green:#4ade80;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1100px 620px at 78% -8%,#3a1330 0%,transparent 60%),
+       radial-gradient(900px 520px at 8% 4%,#1b1a4a 0%,transparent 55%),var(--bg);
+       color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif}
+  a{color:var(--cyan);text-decoration:none} a:hover{text-decoration:underline}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+  header{padding:64px 0 30px}
+  .badge{display:inline-flex;gap:8px;align-items:center;font-size:13px;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:#141220}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.06;margin:22px 0 14px;font-weight:800}
+  h1 span{background:linear-gradient(92deg,var(--violet),var(--pink) 55%,var(--orange));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:62ch}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .btn{border-radius:12px;padding:12px 20px;font-weight:650;border:1px solid transparent;transition:.15s}
+  .btn.primary{background:linear-gradient(92deg,var(--violet),var(--pink) 60%,var(--orange));color:#fff}
+  .btn.primary:hover{filter:brightness(1.1);text-decoration:none}
+  .btn.ghost{border-color:var(--line);color:var(--ink);background:#151320}
+  .btn.ghost:hover{border-color:#4a4160;text-decoration:none}
+  .note{font-size:13px;color:#7c7390;margin-top:12px}
+  section{padding:40px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(21px,3vw,27px);margin:0 0 20px;font-weight:750}
+  h2 em{font-style:normal;color:var(--pink)}
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(232px,1fr))}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:16px;padding:20px}
+  .card h3{margin:12px 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .num{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;
+    background:#241f34;color:var(--pink);border:1px solid var(--line)}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:20px;font-size:14px;color:var(--muted)}
+  .flow b{color:var(--ink);font-weight:600}
+  .flow i{font-style:normal;color:#5b5470}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:11.5px;letter-spacing:.06em}
+  td b{color:var(--pink)}
+  pre{background:#100e17;border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:12px;
+    padding:16px 18px;overflow:auto;font-size:13.5px;color:#e6e1ef}
+  .two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .k{color:var(--orange);font-weight:650}
+  .pill{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;background:#151320}
+  .warn{border-left:3px solid var(--orange);background:#1a1520;border-radius:12px;padding:16px 18px;font-size:14.5px;color:var(--muted)}
+  .warn b{color:var(--ink)}
+  footer{padding:34px 0 60px;border-top:1px solid var(--line);color:#7c7390;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="badge"><span class="dot"></span> self-hosted · FastAPI · official Instagram API</span>
+  <h1>Brief se 1080×1920 <span>Reel</span>,<br>publish sirf aapki approval ke baad.</h1>
+  <p class="lede">Instagram Reel Autopilot ek admin dashboard hai: product brief daalo →
+  ffmpeg se vertical Reel render → caption + hashtags → <b>Approve &amp; Publish</b> click →
+  official Instagram Content Publishing API → reach / likes / comments / saves track.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/kisnahjj-maker/instagram-reel-autopilot">View on GitHub</a>
+    <a class="btn ghost" href="https://8000-ijuzzt3u70gfft2jadtjl.e2b.app">Open dev preview</a>
+    <a class="btn ghost" href="#quickstart">Run it locally</a>
+  </div>
+  <p class="note">Dev preview runs in an ephemeral sandbox — agar load na ho to repo ka
+  <code>./scripts/bootstrap.sh --run</code> use karo ya apne host pe deploy karo.</p>
+</header>
+
+<section>
+  <h2>Flow — <em>4 steps, 1 human decision</em></h2>
+  <div class="flow">
+    <b>New brief</b> <i>→</i> <b>Render Reel</b> <i>→</i> <b>Edit caption</b> <i>→</i>
+    <b>Approve &amp; Publish</b> <i>→</i> <b>Insights</b>
+  </div>
+  <div class="grid">
+    <div class="card"><div class="num">1</div><h3>Brief</h3><p>Title, description, price, CTA, template
+      (<code>bold · spotlight · countdown · beforeafter</code>), 15–30s, optional product image
+      aur royalty-free music.</p></div>
+    <div class="card"><div class="num">2</div><h3>Render</h3><p>Background job chalata hai; draft page HTMX se
+      poll karta hai jab tak MP4 ready na ho — har render <code>ffprobe</code> se verified
+      (1080×1920, sahi duration).</p></div>
+    <div class="card"><div class="num">3</div><h3>Caption</h3><p>Deterministic template generator (LLM ke liye
+      pluggable provider ready) — ≤2200 chars, ≤30 hashtags.</p></div>
+    <div class="card"><div class="num">4</div><h3>Publish</h3><p>REELS media container → status poll →
+      <code>media_publish</code>. Har step attempt row par logged, retry kabhi double-post nahi karta.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Safety rails jo <em>code me enforced</em> hain</h2>
+  <table>
+    <tr><th>Rule</th><th>How it is enforced</th></tr>
+    <tr><td>Auto-posting OFF by default</td><td><code>AUTO_PUBLISH_DEFAULT=0</code> + per-reel manual approval +
+      global <b>kill switch</b> jo turant sab publishing block kar deta hai.</td></tr>
+    <tr><td>No public routes</td><td>App-level dependency: har route session resolve karta hai;
+      unauthenticated → login redirect. Exceptions: <code>/healthz</code> aur <code>/media/*</code>
+      (HMAC-signed expiring capability URLs).</td></tr>
+    <tr><td>No plaintext tokens</td><td>Meta tokens sirf Fernet ciphertext me store
+      (<code>TOKEN_ENCRYPTION_KEY</code>), auto-refresh ke saath.</td></tr>
+    <tr><td>No localhost publish</td><td><code>assert_public_video_url()</code> non-HTTPS / localhost hosts ko
+      Meta API call se pehle reject karta hai.</td></tr>
+    <tr><td>No double-post</td><td>Ek <code>publish_attempts</code> row per reel (unique idempotency key);
+      retries resume karte hain, dobara create nahi.</td></tr>
+    <tr><td>CSRF + rate limits</td><td>Double-submit cookie session-bound; per-IP global limit aur stricter
+      auth / render / publish limits.</td></tr>
+    <tr><td>Upload hardening</td><td>MIME sniff + Pillow full decode (polyglot reject), EXIF strip,
+      server-generated UUID filenames.</td></tr>
+  </table>
+  <p style="margin-top:18px">
+    <span class="pill">FastAPI</span><span class="pill">SQLAlchemy 2.0</span><span class="pill">SQLite dev / Postgres prod</span>
+    <span class="pill">Jinja2 + HTMX</span><span class="pill">ffmpeg</span><span class="pill">Meta Graph API v21.0</span>
+    <span class="pill">S3 / Cloudflare R2</span><span class="pill">Docker + docker-compose</span><span class="pill">37 tests</span>
+  </p>
+</section>
+
+<section id="quickstart">
+  <h2>Run it — <em>local ya sandbox</em></h2>
+  <div class="two">
+    <div>
+      <p class="k">One command (venv + deps + ffmpeg fallback + .env + seed + serve)</p>
+      <pre>git clone https://github.com/kisnahjj-maker/instagram-reel-autopilot.git
+cd instagram-reel-autopilot
+./scripts/bootstrap.sh --run
+
+# hosted / embedded preview pe public host:
+PREVIEW_HOST=https://your-host ./scripts/bootstrap.sh --run</pre>
+      <p class="k">Classical dev</p>
+      <pre>python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # set SECRET_KEY + TOKEN_ENCRYPTION_KEY
+python -m app.seed            # demo user + 3 briefs
+make dev                      # http://127.0.0.1:8000</pre>
+    </div>
+    <div>
+      <p class="k">Demo login (seeded)</p>
+      <pre>email:    demo@autopilot.local
+password: demo12345</pre>
+      <p class="k">Checks</p>
+      <pre>make test      # 37 tests, real ffmpeg encodes
+make seed      # demo data
+docker compose up --build   # Postgres + app on :8000</pre>
+      <p class="k">Production</p>
+      <p style="color:var(--muted);font-size:14.5px"><code>ENV=prod</code>, <code>DEBUG=0</code>,
+      <code>SESSION_COOKIE_SECURE=1</code>, real Postgres, <code>STORAGE_BACKEND=s3</code> aur
+      <code>PUBLIC_BASE_URL=https://…</code> — Meta ko public HTTPS chahiye. Poora recipe
+      <a href="https://github.com/kisnahjj-maker/instagram-reel-autopilot/blob/main/docs/deployment.md">docs/deployment.md</a>
+      me (Fly.io / Render) aur OAuth setup
+      <a href="https://github.com/kisnahjj-maker/instagram-reel-autopilot/blob/main/docs/meta-setup.md">docs/meta-setup.md</a> me.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Instagram connect karne se pehle</h2>
+  <div class="warn"><b>Ye site sirf project ka overview hai — app nahi.</b> Is page par koi form
+  nahi hai, data kahin nahi jaata. Live dashboard ek FastAPI server hai: usse
+  <code>bootstrap.sh</code>, Docker ya kisi bhi host pe chalao. Uske baad hi
+  <code>META_APP_ID</code> / <code>META_APP_SECRET</code> / <code>META_REDIRECT_URI</code> set karke
+  Instagram Business account connect hota hai. Auto-posting tab tak off rakho jab tak system
+  2–3 hafta stable na chal jaaye — blind auto-post accounts ko flag kar sakta hai.</div>
+</section>
+
+<footer>
+  <p>Instagram Reel Autopilot · source:
+  <a href="https://github.com/kisnahjj-maker/instagram-reel-autopilot">github.com/kisnahjj-maker/instagram-reel-autopilot</a>
+  · deploy checklist:
+  <a href="https://github.com/kisnahjj-maker/instagram-reel-autopilot/blob/main/docs/pre-launch-checklist.md">docs/pre-launch-checklist.md</a></p>
+  <p>Aap responsible ho ki <a href="https://developers.facebook.com/terms/">Meta Platform Terms</a>
+  aur Instagram community guidelines follow ho.</p>
+</footer>
+
+</div>
+</body>
+</html>
