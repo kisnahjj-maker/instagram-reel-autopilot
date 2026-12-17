@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Reel #{{ reel.id }} · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Draft Reel #{{ reel.id }}
+    <span class="badge badge-{{ reel.status }}" id="reel-badge">{{ reel.status }}</span>
+  </h1>
+  <a class="btn btn-ghost" href="/dashboard">← Dashboard</a>
+</div>
+
+{% if reel.status == 'failed' and reel.error %}
+<div class="banner banner-error">Render failed: {{ reel.error }}</div>
+{% endif %}
+
+<div class="two-col-lg">
+  <!-- Preview -->
+  <div class="card">
+    <h2>Preview</h2>
+    <div id="preview-slot"
+         {% if reel.status in ('rendering', 'publishing') %}
+         hx-get="/reels/{{ reel.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"
+         {% endif %}>
+      {% if video_url and reel.status != 'rendering' %}
+        <video class="reel-video" controls playsinline
+               {% if thumb_url %}poster="{{ thumb_url }}"{% endif %}
+               src="{{ video_url }}"></video>
+        <div class="tiny muted">1080×1920 · {{ reel.duration_seconds }}s
+          {% if reel.resolution %}· {{ reel.resolution }}{% endif %}</div>
+      {% elif reel.status == 'rendering' %}
+        <div class="skeleton"></div>
+        <p class="muted">Rendering with ffmpeg… this page auto-refreshes.</p>
+      {% else %}
+        <div class="skeleton empty-state">No video yet — render the brief first.</div>
+      {% endif %}
+    </div>
+    {% if brief %}
+    <div class="tiny muted">Source: <a href="/briefs/{{ brief.id }}">{{ brief.title }}</a>
+      · template <code>{{ brief.template }}</code></div>
+    {% endif %}
+  </div>
+
+  <!-- Caption + publish -->
+  <div class="card">
+    <h2>Caption & hashtags</h2>
+    {% if reel.status == 'ready' or reel.status == 'published' %}
+    <form method="post" action="/reels/{{ reel.id }}/caption" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <textarea name="caption" rows="10" maxlength="2200">{{ reel.caption }}</textarea>
+      <button class="btn btn-ghost btn-sm" type="submit">Save caption</button>
+    </form>
+    {% else %}
+    <p class="muted">Caption is generated when the render completes.</p>
+    {% endif %}
+
+    <hr>
+
+    {% if reel.status == 'published' %}
+      <div class="banner banner-ok">✅ Published to Instagram
+        {% if reel.ig_media_id %}<div class="tiny">media id: {{ reel.ig_media_id }}</div>{% endif %}
+        <div class="tiny">{{ reel.published_at }}</div>
+      </div>
+      <a class="btn btn-ghost" href="/analytics">View insights →</a>
+    {% elif reel.status == 'ready' %}
+      {% if kill_switch %}
+        <div class="banner banner-error">⛔ Kill switch is ON — publishing is blocked.
+          Turn it off on the dashboard to publish.</div>
+      {% else %}
+        <form method="post" action="/reels/{{ reel.id }}/approve"
+              onsubmit="return confirm('Publish THIS reel to Instagram now? This posts to your account.')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-publish btn-lg" type="submit">🚀 Approve &amp; Publish</button>
+        </form>
+        <p class="tiny muted">Nothing is ever posted without this explicit click.
+          Idempotent: retrying never double-posts.</p>
+      {% endif %}
+    {% elif reel.status == 'rendering' %}
+      <p class="muted">⏳ Rendering… publish button appears when ready.</p>
+    {% elif reel.status == 'publishing' %}
+      <p class="muted">📡 Publishing — creating/polling media container…</p>
+    {% elif reel.status == 'failed' %}
+      <form method="post" action="/reels/{{ reel.id }}/retry-render" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-primary">↻ Retry render</button>
+      </form>
+    {% endif %}
+
+    {% if reel.status != 'published' %}
+    <form method="post" action="/reels/{{ reel.id }}/delete" class="mt"
+          onsubmit="return confirm('Delete this draft?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Delete draft</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Publish attempt log -->
+{% if attempt %}
+<div class="card mt">
+  <h2>Publish attempt log
+    <span class="badge badge-{{ attempt.status }}">{{ attempt.status }}</span></h2>
+  <div class="tiny muted">idempotency key: <code>{{ attempt.idempotency_key[:16] }}…</code></div>
+  {% if attempt.error %}<div class="banner banner-error">{{ attempt.error }}</div>{% endif %}
+  <table class="table">
+    <thead><tr><th>Step</th><th>Detail</th><th>At (UTC)</th></tr></thead>
+    <tbody>
+      {% for s in (attempt.step_log or []) | reverse %}
+      <tr><td><code>{{ s.step }}</code></td><td class="tiny">{{ s.detail }}</td><td class="tiny muted">{{ s.at }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if snapshot %}
+<div class="card mt">
+  <h2>Latest insights</h2>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">{{ snapshot.reach or '—' }}</div><div class="muted">Reach</div></div>
+    <div class="stat"><div class="stat-num">{{ snapshot.likes or '—' }}</div><div class="muted">Likes</div></div>
+    <div class="stat"><div class="stat-num">{{ snapshot.comments or '—' }}</div><div class="muted">Comments</div></div>
+    <div class="stat"><div class="stat-num">{{ snapshot.saves or '—' }}</div><div class="muted">Saves</div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

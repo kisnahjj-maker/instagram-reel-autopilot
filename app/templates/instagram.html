@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Instagram · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Instagram connection</h1>
+  <a class="btn btn-ghost" href="/dashboard">← Dashboard</a>
+</div>
+
+<div class="card" style="max-width:720px">
+  {% if conn %}
+    <div class="banner banner-ok">
+      ✅ Connected as <strong>@{{ conn.ig_username or '?' }}</strong>
+      ({{ conn.account_type or 'professional' }})
+    </div>
+    <table class="table">
+      <tr><th>Page</th><td>{{ conn.page_name or '—' }} <span class="tiny muted">({{ conn.page_id }})</span></td></tr>
+      <tr><th>IG user id</th><td><code>{{ conn.ig_user_id }}</code></td></tr>
+      <tr><th>Token expires</th>
+        <td>{{ conn.token_expires_at.strftime('%Y-%m-%d %H:%M') if conn.token_expires_at else 'unknown' }}
+          <span class="tiny muted">(auto-refreshed when &lt; 7 days remain)</span></td></tr>
+      <tr><th>Scopes</th><td class="tiny">{{ conn.scopes }}</td></tr>
+      <tr><th>Token storage</th><td class="tiny">Fernet-encrypted at rest — never plaintext</td></tr>
+    </table>
+    <form method="post" action="/instagram/disconnect" class="mt"
+          onsubmit="return confirm('Disconnect Instagram? Publishing will be disabled.')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-ghost btn-sm">Disconnect</button>
+    </form>
+  {% else %}
+    <div class="banner banner-warn">⚠️ No account connected. Publishing requires an Instagram
+      <strong>Professional (Business/Creator)</strong> account, a Meta app, and approved permissions.</div>
+    <ol class="steps">
+      <li>Make sure your Meta app is configured (<code>META_APP_ID</code>, <code>META_APP_SECRET</code>,
+        redirect URI <code>{{ public_base_url }}/instagram/callback</code>).</li>
+      <li>Use Facebook Login with scopes:
+        <code>instagram_business_basic, instagram_business_content_publish,
+        instagram_business_manage_insights, pages_show_list, pages_read_engagement</code>.</li>
+      <li>Your Facebook account must manage a Page linked to the IG Professional account.</li>
+    </ol>
+    <a class="btn btn-primary btn-lg" href="/instagram/connect">Connect Instagram</a>
+  {% endif %}
+</div>
+{% endblock %}

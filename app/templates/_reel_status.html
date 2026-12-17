@@ -1,0 +1,25 @@
+{# HTMX fragment: replaces itself every 2s while working #}
+<div id="preview-slot"
+     {% if reel and reel.status in ('rendering', 'publishing') %}
+     hx-get="/reels/{{ reel.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"
+     {% endif %}>
+  {% if reel is none %}
+    <div class="skeleton empty-state">Reel not found.</div>
+  {% elif reel.status == 'rendering' %}
+    <div class="skeleton"></div>
+    <p class="muted">⏳ Rendering with ffmpeg… (auto-refreshes every 2s)</p>
+  {% elif reel.status == 'publishing' %}
+    <div class="skeleton"></div>
+    <p class="muted">📡 Publishing — container creation/poll in progress…
+      {% if attempt %}last step: <code>{{ (attempt.step_log or [{}])[-1].step if attempt.step_log else '…' }}</code>{% endif %}
+    </p>
+  {% elif video_url is defined and video_url and reel.video_path %}
+    <video class="reel-video" controls playsinline src="{{ video_url }}"></video>
+    <div class="tiny muted">1080×1920 · {{ reel.duration_seconds }}s</div>
+  {% else %}
+    <div class="skeleton empty-state">
+      Status: <span class="badge badge-{{ reel.status }}">{{ reel.status }}</span>
+      {% if reel.error %}<div class="banner banner-error">{{ reel.error }}</div>{% endif %}
+    </div>
+  {% endif %}
+</div>

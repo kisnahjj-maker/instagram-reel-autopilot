@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if brief else 'New' }} brief · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Edit brief: ' + brief.title if brief else 'New product brief' }}</h1>
+  <a class="btn btn-ghost" href="/dashboard">← Back</a>
+</div>
+
+{% if error %}<div class="banner banner-error">{{ error }}</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data"
+      action="{{ '/briefs/' ~ brief.id if brief else '/briefs' }}" class="card form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <label>Title *
+    <input type="text" name="title" required maxlength="200"
+           placeholder="Handmade Copper Bottle" value="{{ brief.title if brief else '' }}">
+  </label>
+
+  <label>Description
+    <textarea name="description" rows="4" maxlength="2000"
+      placeholder="Keeps water cool for 24 hours. Pure copper, artisan-crafted…">{{ brief.description if brief else '' }}</textarea>
+  </label>
+
+  <div class="two-col">
+    <label>Price
+      <input type="text" name="price" maxlength="60" placeholder="₹899"
+             value="{{ brief.price if brief and brief.price else '' }}">
+    </label>
+    <label>Call to action
+      <input type="text" name="cta" maxlength="120" placeholder="Order now — link in bio"
+             value="{{ brief.cta if brief and brief.cta else '' }}">
+    </label>
+  </div>
+
+  <div class="two-col">
+    <label>Template
+      <select name="template">
+        {% set t = brief.template if brief else 'bold' %}
+        <option value="bold" {% if t == 'bold' %}selected{% endif %}>Bold text — big title + price + CTA</option>
+        <option value="spotlight" {% if t == 'spotlight' %}selected{% endif %}>Product spotlight — image focus</option>
+        <option value="countdown" {% if t == 'countdown' %}selected{% endif %}>Countdown — 3·2·1 hook</option>
+        <option value="beforeafter" {% if t == 'beforeafter' %}selected{% endif %}>Before / after — wipe reveal</option>
+      </select>
+    </label>
+    <label>Duration ({{ 15 }}–30 s)
+      <input type="number" name="duration_seconds" min="15" max="30"
+             value="{{ brief.duration_seconds if brief else 20 }}">
+    </label>
+  </div>
+
+  <div class="two-col">
+    <label class="check">
+      <input type="checkbox" name="music" value="1"
+             {% if brief and brief.music %}checked{% endif %}>
+      Add royalty-free music from assets/music (if any)
+    </label>
+    <label class="check">
+      <input type="checkbox" name="pre_approved" value="1"
+             {% if brief and brief.pre_approved %}checked{% endif %}>
+      Pre-approve this brief for auto-publish mode
+      <span class="muted tiny">(explicit opt-in; kill switch still applies)</span>
+    </label>
+  </div>
+
+  <label>Product image <span class="muted tiny">(jpg/png/webp · max {{ 10 }} MB · min 200×200)</span>
+    <input type="file" name="image" accept="image/jpeg,image/png,image/webp">
+    {% if brief and brief.image_path %}
+      <div class="tiny muted">Current image saved. Upload a new one to replace it.</div>
+    {% endif %}
+  </label>
+
+  <div class="row-between">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if brief else 'Create brief' }}</button>
+    {% if brief %}
+    <button class="btn btn-ghost" formaction="/briefs/{{ brief.id }}/archive"
+            onclick="return confirm('Archive this brief?')" formnovalidate>Archive</button>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

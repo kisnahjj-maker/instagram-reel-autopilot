@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Analytics · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Analytics</h1>
+  <div>
+    <form method="post" action="/analytics/refresh" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-primary">⟳ Refresh insights</button>
+    </form>
+    <a class="btn btn-ghost" href="/dashboard">← Dashboard</a>
+  </div>
+</div>
+
+<section class="stats">
+  <div class="stat card"><div class="stat-num">{{ totals.reach }}</div><div class="muted">Total reach</div></div>
+  <div class="stat card"><div class="stat-num">{{ totals.likes }}</div><div class="muted">Likes</div></div>
+  <div class="stat card"><div class="stat-num">{{ totals.comments }}</div><div class="muted">Comments</div></div>
+  <div class="stat card"><div class="stat-num">{{ totals.saves }}</div><div class="muted">Saves</div></div>
+  <div class="stat card"><div class="stat-num">{{ totals.shares }}</div><div class="muted">Shares</div></div>
+</section>
+
+<div class="card">
+  <h2>Reach per published Reel</h2>
+  {{ chart_svg | safe }}
+</div>
+
+{% if rows %}
+<table class="table mt">
+  <thead><tr><th>Reel</th><th>Reach</th><th>Likes</th><th>Comments</th><th>Saves</th><th>Fetched</th></tr></thead>
+  <tbody>
+    {% for r, s in rows %}
+    <tr>
+      <td><a href="/reels/{{ r.id }}">Reel #{{ r.id }}</a>
+        <span class="tiny muted">{{ r.brief.title if r.brief else '' }}</span></td>
+      <td>{{ s.reach if s else '—' }}</td>
+      <td>{{ s.likes if s else '—' }}</td>
+      <td>{{ s.comments if s else '—' }}</td>
+      <td>{{ s.saves if s else '—' }}</td>
+      <td class="tiny muted">{{ s.fetched_at.strftime('%Y-%m-%d %H:%M') if s else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty card mt">No published Reels yet. Approve a draft to start collecting insights.</div>
+{% endif %}
+{% endblock %}

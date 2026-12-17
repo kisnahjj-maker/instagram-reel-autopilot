@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#0b0d17">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js"></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if user %}
+<header class="topbar">
+  <div class="brand">🎬 {{ app_name }}</div>
+  <nav>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/briefs/new">New brief</a>
+    <a href="/history">History</a>
+    <a href="/analytics">Analytics</a>
+    <a href="/instagram">Instagram</a>
+  </nav>
+  <div class="topbar-right">
+    {% if kill_switch %}
+      <span class="badge badge-danger" title="Global kill switch — publishing is BLOCKED">⛔ KILL SWITCH</span>
+    {% endif %}
+    <span class="muted">{{ user.email }}</span>
+    <form method="post" action="/auth/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+
+<main class="container">
+  {% for kind, msg in flashes %}
+    <div class="banner banner-{{ 'error' if kind == 'error' else 'ok' }}">{{ msg }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer muted">Auto-posting stays OFF until you approve each Reel. {{ app_name }} · v1</footer>
+</body>
+</html>

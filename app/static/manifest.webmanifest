@@ -1,0 +1,15 @@
+{
+  "name": "Instagram Reel Autopilot",
+  "short_name": "Reel Autopilot",
+  "description": "Product brief → 15-30s vertical Reel → caption → approve → publish to Instagram.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d17",
+  "theme_color": "#0b0d17",
+  "icons": [
+    { "src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
